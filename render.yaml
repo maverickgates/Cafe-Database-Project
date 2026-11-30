@@ -8,8 +8,9 @@ services:
     envVars:
       - key: CAFEIQ_STAFF_PASSWORD
         sync: false
-  - type: static
+  - type: web
     name: cafeiq-frontend
+    runtime: static
     buildCommand: cd frontend && npm ci && npm run build
     staticPublishPath: frontend/dist
     envVars:
@@ -18,3 +19,4 @@ services:
           name: cafeiq-api
           type: web
           envVarKey: RENDER_EXTERNAL_URL
+
