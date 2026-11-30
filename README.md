@@ -12,7 +12,7 @@ Staff-only order, feedback, and notification views require the password stored i
 
 ## Project presentation
 
-[Download the CaféIQ project presentation](docs/CafeIQ-Development-and-Demo-v4.pptx)
+[Download the latest CaféIQ project presentation (18 slides)](docs/CafeIQ-Development-and-Demo-v5.pptx)
 
 ## Notes
 
