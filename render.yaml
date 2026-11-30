@@ -7,7 +7,7 @@ services:
     plan: free
     envVars:
       - key: CAFEIQ_STAFF_PASSWORD
-        sync: false
+        generateValue: true
   - type: web
     name: cafeiq-frontend
     runtime: static
