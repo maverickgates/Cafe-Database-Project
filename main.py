@@ -1,9 +1,6 @@
 """CaféIQ demo API. All training and example data is synthetic."""
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
-import base64
-import binascii
-import hmac
 import json
 import os
 import sqlite3
@@ -11,7 +8,7 @@ from contextlib import contextmanager
 
 import numpy as np
 import pandas as pd
-from fastapi import FastAPI, Header, HTTPException
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 try:
@@ -30,20 +27,6 @@ DB = Path(os.environ.get("CAFEIQ_DB_PATH", ROOT / "cafeiq.sqlite3"))
 app = FastAPI(title="CaféIQ Demo API", version="1.0.0")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET", "POST", "PATCH", "OPTIONS"], allow_headers=["*"])
 
-STAFF_PASSWORD = os.environ.get("CAFEIQ_STAFF_PASSWORD") or ("local-demo-only" if not os.environ.get("RENDER") else "")
-
-def require_staff(authorization: str | None) -> None:
-    if not STAFF_PASSWORD:
-        raise HTTPException(status_code=503, detail="Staff access is not configured")
-    if not authorization or not authorization.startswith("Basic "):
-        raise HTTPException(status_code=401, detail="Staff sign-in required")
-    try:
-        decoded = base64.b64decode(authorization[6:], validate=True).decode("utf-8")
-        username, password = decoded.split(":", 1)
-    except (binascii.Error, UnicodeDecodeError, ValueError):
-        raise HTTPException(status_code=401, detail="Invalid staff credentials")
-    if not hmac.compare_digest(username, "staff") or not hmac.compare_digest(password, STAFF_PASSWORD):
-        raise HTTPException(status_code=401, detail="Invalid staff credentials")
 
 @contextmanager
 def connect():
@@ -170,8 +153,7 @@ def advisor(metrics: Metrics):
     return {"message": " ".join(actions), "method": "transparent metric-based rules", "data": "simulated inputs"}
 
 @app.get("/api/orders")
-def list_orders(authorization: str | None = Header(default=None)):
-    require_staff(authorization)
+def list_orders():
     with connect() as db:
         rows = db.execute("SELECT * FROM orders ORDER BY id DESC").fetchall()
     return [dict(row) for row in rows]
@@ -196,8 +178,7 @@ def create_order(order: NewOrder):
         return dict(db.execute("SELECT * FROM orders WHERE id=?", (order_id,)).fetchone())
 
 @app.get("/api/feedback")
-def list_feedback(authorization: str | None = Header(default=None)):
-    require_staff(authorization)
+def list_feedback():
     with connect() as db:
         rows = db.execute("SELECT id, created_at, rating, comment, order_id, sentiment, sentiment_score FROM feedback ORDER BY id DESC").fetchall()
     return [dict(row) for row in rows]
@@ -217,15 +198,13 @@ def create_feedback(feedback: FeedbackSubmission):
         return dict(db.execute("SELECT id, created_at, rating, comment, order_id, sentiment, sentiment_score FROM feedback WHERE id=?", (feedback_id,)).fetchone())
 
 @app.get("/api/notifications")
-def list_notifications(authorization: str | None = Header(default=None)):
-    require_staff(authorization)
+def list_notifications():
     with connect() as db:
         rows = db.execute("SELECT id, created_at, kind, title, message, related_id, is_read, read_at FROM notifications ORDER BY id DESC").fetchall()
     return [dict(row) for row in rows]
 
 @app.patch("/api/notifications/{notification_id}/read")
-def mark_notification_read(notification_id: int, authorization: str | None = Header(default=None)):
-    require_staff(authorization)
+def mark_notification_read(notification_id: int)
     with connect() as db:
         row = db.execute("SELECT id FROM notifications WHERE id=?", (notification_id,)).fetchone()
         if row is None:
