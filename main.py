@@ -204,7 +204,7 @@ def list_notifications():
     return [dict(row) for row in rows]
 
 @app.patch("/api/notifications/{notification_id}/read")
-def mark_notification_read(notification_id: int)
+def mark_notification_read(notification_id: int):
     with connect() as db:
         row = db.execute("SELECT id FROM notifications WHERE id=?", (notification_id,)).fetchone()
         if row is None:
